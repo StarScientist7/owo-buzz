@@ -32,6 +32,14 @@ HiOS's **"Background power saving"** freezes downloaded apps when the screen goe
 ```
 Kotlin, no third-party libraries.
 
+## Support OWO ♥
+
+OWO apps are free, with no ads, made by one person in Uganda. If one of them made your day easier, a small tip helps keep them coming:
+
+**MTN Mobile Money: 0780 449828**
+
+(In the app: About → *Support OWO* copies the number and opens the MoMo menu for you.)
+
 ## Licence
 
 Code: [GPL-3.0](LICENSE). Font: Outfit (SIL Open Font Licence 1.1, see `app/src/main/assets/fonts/OFL.txt`).

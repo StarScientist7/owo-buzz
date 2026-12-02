@@ -290,7 +290,19 @@ class MainActivity : Activity() {
     private fun about() = aboutSheet("OWO Buzz", "Silent alarms. Vibration only.",
         "An alarm that only vibrates, never rings: for meetings, class and church. It shows over the lock screen " +
             "and stays dim so it never lights up the room.",
-        listOf("YOUR DATA" to "Your alarms stay on this phone"), "StarScientist7/owo-buzz", onUpdate = { checkUpdates() })
+        listOf("YOUR DATA" to "Your alarms stay on this phone"), "StarScientist7/owo-buzz", onUpdate = { checkUpdates() }, onSupport = { supportSheet() })
+
+    private fun supportSheet() {
+        val (dlg, box) = openSheet()
+        box.addView(label("Support OWO", 30f, Pal.ink, Fonts.light))
+        box.addView(label(Support.NOTE, 14.5f, Pal.muted).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.3f) },
+            lin(MATCH, WRAP).apply { topMargin = dpi(10) })
+        box.addView(caps(Support.NETWORK, Pal.accent), lin(WRAP, WRAP).apply { topMargin = dpi(22) })
+        box.addView(label(Support.NUMBER, 40f, Pal.ink, Fonts.thin), lin(WRAP, WRAP).apply { topMargin = dpi(2) })
+        box.addView(pill("Send with MTN MoMo", true) { Support.dial(this) }, lin(MATCH, WRAP).apply { topMargin = dpi(18) })
+        box.addView(pill("Copy number", false) { Support.copy(this) }, lin(MATCH, WRAP).apply { topMargin = dpi(10) })
+        dlg.show()
+    }
 
     private fun offerUpdate(r: Updater.Release) {
         val (dlg, box) = openSheet()
