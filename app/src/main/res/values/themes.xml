@@ -1,0 +1,13 @@
+<resources>
+    <style name="Theme.OwoBuzz" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/buzz_accent</item>
+        <item name="android:windowBackground">@color/buzz_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/buzz_bg</item>
+    </style>
+    <style name="Theme.OwoBuzz.Ring" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF06070D</item>
+        <item name="android:statusBarColor">#FF06070D</item>
+        <item name="android:navigationBarColor">#FF06070D</item>
+    </style>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">OWO Buzz</string>
+    <string name="keepalive_desc">Keep-alive only. Stops HiOS (and similar systems) from freezing OWO Buzz while the phone is locked, so your silent alarms go off on time. It reads nothing: no screen content, no typing, no other apps.</string>
+</resources>

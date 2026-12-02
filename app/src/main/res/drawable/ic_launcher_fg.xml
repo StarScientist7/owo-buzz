@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- thin crescent moon with two soft ripples -->
+    <path android:pathData="M58,32C46,33 37,42 37,54C37,66 46,75 58,76C51,71 47,63 47,54C47,45 51,37 58,32Z"
+        android:fillColor="#A99DFF"/>
+    <path android:pathData="M64,45A12,12 0 0,1 64,63" android:strokeColor="#A99DFF" android:strokeWidth="2.5"
+        android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M70,39A20,20 0 0,1 70,69" android:strokeColor="#66A99DFF" android:strokeWidth="2.5"
+        android:strokeLineCap="round" android:fillColor="#00000000"/>
+</vector>
