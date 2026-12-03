@@ -50,6 +50,7 @@ object AlarmStore {
     fun add(c: Context, h: Int, m: Int, label: String): Alarm {
         val a = Alarm((all(c).maxOfOrNull { it.id } ?: 0) + 1, h, m, label, true)
         put(c, a)
+        Love.saved(c)
         return a
     }
 

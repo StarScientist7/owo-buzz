@@ -94,7 +94,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        Updater.resume(this)
+        Updater.resume(this); Love.resume(this)
         Updater.check(this, "owo-buzz", false) { it?.let { r -> offerUpdate(r) } }
         val keepAlive = (Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "")
             .contains("$packageName/")
@@ -135,7 +135,7 @@ class MainActivity : Activity() {
         tick.run()
     }
 
-    override fun onPause() { ui.removeCallbacks(tick); super.onPause() }
+    override fun onPause() { Love.pause(this); ui.removeCallbacks(tick); super.onPause() }
 
     private fun haptic(v: View) = v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
 
@@ -290,7 +290,7 @@ class MainActivity : Activity() {
     private fun about() = aboutSheet("OWO Buzz", "Silent alarms. Vibration only.",
         "An alarm that only vibrates, never rings: for meetings, class and church. It shows over the lock screen " +
             "and stays dim so it never lights up the room.",
-        listOf("YOUR DATA" to "Your alarms stay on this phone"), "StarScientist7/owo-buzz", onUpdate = { checkUpdates() }, onSupport = { supportSheet() })
+        listOf(), "StarScientist7/owo-buzz", onUpdate = { checkUpdates() }, onSupport = { supportSheet() }, love = true)
 
     private fun supportSheet() {
         val (dlg, box) = openSheet()
