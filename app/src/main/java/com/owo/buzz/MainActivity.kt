@@ -170,6 +170,7 @@ class MainActivity : Activity() {
             }
             else -> banner.visibility = View.GONE
         }
+        if (BuildConfig.DEBUG) banner.visibility = View.GONE        // the OWO test copy skips setup by design
         tick.run()
     }
 
