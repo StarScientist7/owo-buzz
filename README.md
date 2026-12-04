@@ -15,7 +15,9 @@ Part of the **OWO** family, alongside [OWO Planner](https://github.com/StarScien
 - **Quick picks for meetings:** +15 min, +30 min, +1 h, +2 h.
 - **When it buzzes:** the screen stays **dim** so it doesn't light up a dark room, soft rings ripple out in step with the vibration, and the big **Stop** / **Snooze 5 min** buttons are easy to hit without looking.
 - Shows over the lock screen, survives reboots, follows the phone's light / dark mode.
-- **Updates itself:** when a new version is out, it offers it in the app.
+- **Meet OWO:** a sleepy little character in the header, wearing a sleep mask. He dozes, practises buzzing with his pocket watch, counts sheep, stargazes at night and stretches with a cup of tea in the morning. He reacts when you set or remove a buzz and shares a sleepy fact if you're idle. Tap him to say hi, or pick him up and drop him. He never appears on the buzz screen
+- **A short tour** on first open, plus occasional "did you know?" tips
+- **Updates itself:** when a new version is out, it offers it in the app. On free Wi-Fi it downloads the update in the background, so installing is one tap.
 
 ## Install
 
@@ -36,17 +38,17 @@ Kotlin, no third-party libraries.
 
 Your alarms stay on your phone. No account, no ads, no location tracking.
 
-To power the **♥ love tracker** in About (how many phones use OWO BUZZ right now, and ever), the app sends a few **anonymous** numbers to the OWO stats server (Google Firebase):
+So the developer can see how many phones use OWO Buzz (right now, and ever), the app sends a few **anonymous** numbers to the OWO stats server (Google Firebase):
 
 - a random ID made on first launch (not linked to your name, number, Google account or phone serial)
 - once a day: the app version, your country (from the mobile network or SIM, not GPS), phone model, Android version, how many times you opened the app, and how many alarms you added that day
-- while the app is on screen: a tiny "I'm here" ping every minute (a few KB per hour)
+- while the app is on screen: a tiny "I'm here" ping every 3 seconds, so the live count stays accurate (about 2 MB per hour of screen time; nothing when the app is closed)
 
-Only the developer can read the daily numbers; other phones only see the two totals in the love tracker.
+Only the developer can read these numbers.
 
 ## Support OWO ♥
 
-OWO apps are free, with no ads, made by one person in Uganda. If one of them made your day easier, a small tip helps keep them coming:
+OWO apps are free, with no ads, made by one person. If one of them made your day easier, a small tip helps keep them coming:
 
 **MTN Mobile Money: 0780 449828**
 

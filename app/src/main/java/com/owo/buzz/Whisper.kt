@@ -223,18 +223,19 @@ fun Activity.ask(title: String, msg: String, yes: String, no: String, onYes: () 
 }
 
 fun Activity.aboutSheet(name: String, tagline: String, blurb: String, rows: List<Pair<String, String>>, repo: String,
-                        onUpdate: (() -> Unit)? = null, onSupport: (() -> Unit)? = null, love: Boolean = false) {
+                        onUpdate: (() -> Unit)? = null, onSupport: (() -> Unit)? = null, love: Boolean = false,
+                        onTour: (() -> Unit)? = null) {
     val (dlg, box) = openSheet()
     box.addView(ImageView(this).apply { setImageResource(applicationInfo.icon) }, lin(dpi(68), dpi(68)))
     box.addView(label(name, 30f, Pal.ink, Fonts.light), lin(WRAP, WRAP).apply { topMargin = dpi(8) })
     val ver = packageManager.getPackageInfo(packageName, 0).versionName
-    box.addView(caps("Version $ver", Pal.accent))
+    box.addView(caps("Version $ver", Pal.accent).apply { gravity = Gravity.CENTER }, lin(MATCH, WRAP))
     box.addView(label(tagline, 16f, Pal.muted, Fonts.light), lin(WRAP, WRAP).apply { topMargin = dpi(6) })
     box.addView(label(blurb, 14.5f, alpha(Pal.ink, 0.8f)).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.25f) },
         lin(MATCH, WRAP).apply { topMargin = dpi(12) })
-    if (love) box.addView(loveCard(dlg), lin(MATCH, WRAP).apply { topMargin = dpi(16) })
+    // love tracker card is TIK-only now; Love.kt still sends the anonymous stats for OWO STATS
     box.addView(View(this), lin(1, dpi(14)))
-    val all = listOf("MADE BY" to "STAR (Primeline) · Uganda 🇺🇬", "PART OF" to "The OWO apps") + rows +
+    val all = listOf("PART OF" to "The OWO apps") + rows +
         listOf("FONT" to "Outfit (SIL Open Font Licence)", "SOURCE" to "github.com/$repo")
     for ((k, v) in all) {
         box.addView(View(this).apply { setBackgroundColor(Pal.line) }, lin(MATCH, dpi(1)))
@@ -244,8 +245,12 @@ fun Activity.aboutSheet(name: String, tagline: String, blurb: String, rows: List
         if (k == "SOURCE") r.setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$repo"))) }
         box.addView(r, lin(MATCH, WRAP))
     }
-    onSupport?.let { f -> box.addView(pill("Support OWO ♥", true) { dlg.dismiss(); f() }, lin(MATCH, WRAP).apply { topMargin = dpi(18) }) }
-    onUpdate?.let { f -> box.addView(pill("Check for updates", false) { dlg.dismiss(); f() }, lin(MATCH, WRAP).apply { topMargin = dpi(18) }) }
-    box.addView(pill("Close", true) { dlg.dismiss() }, lin(MATCH, WRAP).apply { topMargin = dpi(10) })
+    // About's buttons are a size smaller than the main screen's
+    fun small(t: String, filled: Boolean, click: () -> Unit) = pill(t, filled, click).apply {
+        textSize = 14.5f; setPadding(dpi(18), dpi(11), dpi(18), dpi(11)) }
+    onSupport?.let { f -> box.addView(small("Support OWO ♥", true) { dlg.dismiss(); f() }, lin(MATCH, WRAP).apply { topMargin = dpi(16) }) }
+    onUpdate?.let { f -> box.addView(small("Check for updates", false) { dlg.dismiss(); f() }, lin(MATCH, WRAP).apply { topMargin = dpi(14) }) }
+    onTour?.let { f -> box.addView(small("Show me around again", false) { dlg.dismiss(); f() }, lin(MATCH, WRAP).apply { topMargin = dpi(8) }) }
+    box.addView(small("Close", true) { dlg.dismiss() }, lin(MATCH, WRAP).apply { topMargin = dpi(8) })
     dlg.show()
 }

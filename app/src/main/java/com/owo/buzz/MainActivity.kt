@@ -36,6 +36,13 @@ class MainActivity : Activity() {
     private lateinit var bannerHead: TextView
     private lateinit var bannerText: TextView
     private lateinit var status: TextView
+    private lateinit var owo: Owo
+    private lateinit var updSlot: FrameLayout
+    private lateinit var tipSlot: FrameLayout
+    private lateinit var scroll: ScrollView
+    private lateinit var newBtn: View
+    private lateinit var aboutView: View
+    private var entered = false
     private val ui = Handler(Looper.getMainLooper())
     private val tick = object : Runnable { override fun run() { refresh(); ui.postDelayed(this, 30_000) } }
 
@@ -46,8 +53,8 @@ class MainActivity : Activity() {
         val frame = FrameLayout(this)
         frame.addView(GlowBg(this), FrameLayout.LayoutParams(MATCH, MATCH))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        frame.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; addView(col) },
-            FrameLayout.LayoutParams(MATCH, MATCH))
+        scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; addView(col) }
+        frame.addView(scroll, FrameLayout.LayoutParams(MATCH, MATCH))
         val scrim = scrim(); frame.addView(scrim, FrameLayout.LayoutParams(MATCH, 0))
         frame.setOnApplyWindowInsetsListener { _, ins ->
             col.setPadding(dpi(22), dpi(26) + ins.systemWindowInsetTop, dpi(22), dpi(40))
@@ -55,21 +62,47 @@ class MainActivity : Activity() {
             ins
         }
 
+        // OWO's stage: the date row, title and tagline, with OWO on a see-through layer on top
+        val head = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         top.addView(caps(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE · d MMMM"))), lin(0, WRAP, 1f))
-        top.addView(label("i", 16f, Pal.muted, Fonts.light).apply {
+        val aboutBtn = label("i", 16f, Pal.muted, Fonts.light).apply {
             gravity = Gravity.CENTER; contentDescription = "About"
             background = ripple(shape(0, dp(17f), dpi(1), Pal.line), dp(17f)); setOnClickListener { about() }
-        }, lin(dpi(34), dpi(34)))
-        col.addView(top, lin(MATCH, WRAP))
+        }
+        top.addView(aboutBtn, lin(dpi(34), dpi(34))); aboutView = aboutBtn
+        head.addView(top, lin(MATCH, WRAP))
         val t = android.text.SpannableStringBuilder("OWO ")
         val st = t.length; t.append("Buzz")
         t.setSpan(android.text.style.ForegroundColorSpan(Pal.accent), st, t.length, 0)
-        col.addView(label(t, 42f, Pal.ink, Fonts.light), lin(MATCH, WRAP).apply { topMargin = dpi(6) })
-        col.addView(label("Silent alarms. Vibration only.", 16f, Pal.muted, Fonts.light))
+        val title = label(t, 42f, Pal.ink, Fonts.light)
+        head.addView(title, lin(WRAP, WRAP).apply { topMargin = dpi(6) })
+        val tagline = label("Silent alarms. Vibration only.", 16f, Pal.muted, Fonts.light)
+        head.addView(tagline, lin(WRAP, WRAP))
+        val stage = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
+        stage.addView(head, FrameLayout.LayoutParams(MATCH, WRAP))
+        owo = Owo(this); stage.addView(owo, FrameLayout.LayoutParams(MATCH, MATCH))
+        col.clipChildren = false; col.clipToPadding = false
+        stage.translationZ = 1f                                  // OWO and his bubbles draw above the rows below
+        col.addView(stage, lin(MATCH, WRAP))
+        fun inStage(v: View) = android.graphics.Rect(0, 0, v.width, v.height).also { stage.offsetDescendantRectToMyCoords(v, it) }
+        fun textRight(v: TextView) = inStage(v).left + v.paddingLeft + (v.layout?.getLineWidth(0) ?: v.width.toFloat())
+        fun baseline(v: TextView) = inStage(v).top + v.baseline + dp(3f)
+        owo.scene(
+            floors = {
+                val gap = dp(14f)
+                listOf(android.graphics.RectF(textRight(title) + gap, 0f, stage.width - dp(2f), baseline(title)),       // beside "OWO Buzz"
+                       android.graphics.RectF(textRight(tagline) + gap, 0f, stage.width - dp(2f), baseline(tagline)))   // beside the tagline
+            },
+            hide = { android.graphics.RectF(inStage(aboutBtn)) },
+            avoid = { listOf(title, tagline).map { v -> val r = inStage(v); android.graphics.RectF(r.left.toFloat(), r.top.toFloat(), textRight(v), r.bottom.toFloat()) } })
+        owo.talk = { if (it.isNotEmpty()) owoSay(it) }
+        if (b != null) { entered = true; top.post { owo.enter() } }
         status = label("", 14f, Pal.ink, Fonts.regular)
         col.addView(status, lin(MATCH, WRAP).apply { topMargin = dpi(14) })
 
+        updSlot = FrameLayout(this)
+        col.addView(updSlot, lin(MATCH, WRAP))
         banner = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; visibility = View.GONE
             background = ripple(shape(alpha(Pal.accent, 0.10f), dp(20f), dpi(1), alpha(Pal.accent, 0.6f)), dp(20f))
@@ -80,7 +113,10 @@ class MainActivity : Activity() {
         banner.addView(bannerText, lin(MATCH, WRAP).apply { topMargin = dpi(4) })
         col.addView(banner, lin(MATCH, WRAP).apply { topMargin = dpi(14) })
 
-        col.addView(pill("+  New buzz", true) { newBuzz() }, lin(MATCH, WRAP).apply { topMargin = dpi(20) })
+        tipSlot = FrameLayout(this)
+        col.addView(tipSlot, lin(MATCH, WRAP))
+        newBtn = pill("+  New buzz", true) { newBuzz() }
+        col.addView(newBtn, lin(MATCH, WRAP).apply { topMargin = dpi(20) })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(list, lin(MATCH, WRAP).apply { topMargin = dpi(18) })
         col.addView(label("Long-press a buzz to remove it.", 13f, Pal.muted, Fonts.light).apply { gravity = Gravity.CENTER },
@@ -95,7 +131,9 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Updater.resume(this); Love.resume(this)
-        Updater.check(this, "owo-buzz", false) { it?.let { r -> offerUpdate(r) } }
+        owoTest(intent)
+        lastTouch = System.currentTimeMillis(); factsThisVisit = 0; owo.removeCallbacks(idle); owo.postDelayed(idle, 5_000)
+        Updater.check(this, "owo-buzz", false) { r -> updStrip(); r?.let { offerUpdate(it) } }
         val keepAlive = (Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "")
             .contains("$packageName/")
         val fullScreen = Build.VERSION.SDK_INT < 34 || getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
@@ -135,7 +173,73 @@ class MainActivity : Activity() {
         tick.run()
     }
 
-    override fun onPause() { Love.pause(this); ui.removeCallbacks(tick); super.onPause() }
+    override fun onPause() { owo.removeCallbacks(idle); Love.pause(this); ui.removeCallbacks(tick); super.onPause() }
+
+    // ---------------------------------------------------------------- OWO
+    /** he hops down from behind the (i) once the screen is really on show */
+    override fun onWindowFocusChanged(f: Boolean) {
+        super.onWindowFocusChanged(f)
+        if (!f || entered) return
+        entered = true
+        owo.postDelayed({ owo.enter() }, 500)
+        owo.postDelayed({ if (Tour.welcomed(this)) greet() }, 2600)
+        scroll.postDelayed({ welcomeOrTip() }, 1400)
+    }
+    private var lastSay = 0L; private var lastTouch = 0L; private var lastFact = 0L; private var factsThisVisit = 0
+    private fun owoSay(text: String, force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastSay < 20_000) return
+        lastSay = now; owo.say(text)
+    }
+    /** a hello on opening: at most every 30 min, and only when there's something kind to say */
+    private fun greet() {
+        val pr = getSharedPreferences("owo", MODE_PRIVATE)
+        if (System.currentTimeMillis() - pr.getLong("greeted", 0) < 30 * 60_000) return
+        val armed = AlarmStore.all(this).filter { it.enabled }
+        val next = armed.minOfOrNull { Scheduler.nextTrigger(it.hour, it.minute) }
+        val h = java.time.LocalTime.now().hour
+        val line = when {
+            next != null && (h >= 21 || h < 2) -> OwoLines.night(countdown(next))
+            h in 5..10 -> OwoLines.morning()
+            armed.isEmpty() -> OwoLines.none()
+            else -> return
+        }
+        pr.edit().putLong("greeted", System.currentTimeMillis()).apply()
+        owoSay(line, force = true)
+    }
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean { lastTouch = System.currentTimeMillis(); return super.dispatchTouchEvent(e) }
+    /** idle for 45 s: a short sleepy fact (at most every 3 minutes, 3 per visit) */
+    private val idle = object : Runnable {
+        override fun run() {
+            val now = System.currentTimeMillis()
+            if (now - lastTouch > 45_000 && now - lastFact > 180_000 && factsThisVisit < 3 && hasWindowFocus()) {
+                lastFact = now; factsThisVisit++; owoSay(OwoLines.fact())
+            }
+            owo.postDelayed(this, 5_000)
+        }
+    }
+    /** test copies only: adb shell am start -n com.owo.buzz.test/com.owo.buzz.MainActivity --es owo_act doze */
+    private fun owoTest(i: Intent?) {
+        if (!BuildConfig.DEBUG) return
+        val a = i?.getStringExtra("owo_act") ?: return
+        i.removeExtra("owo_act")
+        owo.postDelayed({
+            when (a) {
+                "set" -> { owo.react("set"); owoSay(OwoLines.set("6:30 AM", "", "7 h 12 min"), true) }
+                "setlabel" -> { owo.react("set"); owoSay(OwoLines.set("9:00 AM", "Staff meeting", "2 h"), true) }
+                "removed" -> { owo.react("removed"); owoSay(OwoLines.removed(), true) }
+                "off" -> { owo.react("toggle"); owoSay(OwoLines.off(), true) }
+                "night" -> owoSay(OwoLines.night("7 h 12 min"), true)
+                "fact" -> owoSay(OwoLines.fact(), true)
+                "tour" -> tour()
+                "welcome" -> Tour.welcome(this, "OWO Buzz") { tour() }
+                "tip" -> { tipSlot.removeAllViews(); tipSlot.addView(Tour.tipCard(this, scroll, tips().first { it.id.startsWith("promo") }),
+                    FrameLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dpi(14) }) }
+                else -> owo.doAct(a)
+            }
+        }, 300)
+    }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i) }
 
     private fun haptic(v: View) = v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
 
@@ -184,6 +288,7 @@ class MainActivity : Activity() {
                 val n = a.copy(enabled = !a.enabled)
                 AlarmStore.put(this, n)
                 if (n.enabled) toast(Scheduler.schedule(this, n)) else Scheduler.cancel(this, n)
+                Tour.used(this, "toggle"); owo.react("toggle"); owoSay(if (n.enabled) OwoLines.on() else OwoLines.off(), force = true)
                 sw.set(n.enabled, true); haptic(row)
                 ui.postDelayed({ refresh() }, 230)
             }
@@ -192,6 +297,7 @@ class MainActivity : Activity() {
                 ask("Remove this buzz?", "${timeText(a.hour, a.minute)}${if (a.label.isNotBlank()) " · ${a.label}" else ""}",
                     "Remove", "Keep") {
                     Scheduler.cancel(this, a); AlarmStore.remove(this, a.id); refresh()
+                    owo.react("removed"); owoSay(OwoLines.removed(), force = true)
                 }
                 true
             }
@@ -266,7 +372,7 @@ class MainActivity : Activity() {
                 setPadding(dpi(12), dpi(8), dpi(12), dpi(8)); background = ripple(shape(0, dp(16f), dpi(1), Pal.line), dp(16f))
                 setOnClickListener {
                     val c = Calendar.getInstance().apply { add(Calendar.MINUTE, add) }
-                    h = c.get(Calendar.HOUR_OF_DAY); m = c.get(Calendar.MINUTE); show(); haptic(this)
+                    h = c.get(Calendar.HOUR_OF_DAY); m = c.get(Calendar.MINUTE); show(); haptic(this); Tour.used(this@MainActivity, "quick")
                 }
             }, lin(WRAP, WRAP).apply { leftMargin = dpi(4); rightMargin = dpi(4) })
         }
@@ -281,16 +387,75 @@ class MainActivity : Activity() {
         box.addView(name, lin(MATCH, WRAP).apply { topMargin = dpi(18) })
         box.addView(pill("Set buzz", true) {
             val a = AlarmStore.add(this, h, m, name.text.toString().trim())
-            toast(Scheduler.schedule(this, a)); dlg.dismiss(); refresh()
+            if (a.label.isNotBlank()) Tour.used(this, "label")
+            val at = Scheduler.schedule(this, a)
+            toast(at); dlg.dismiss(); refresh()
+            owo.react("set"); owoSay(OwoLines.set(timeText(a.hour, a.minute), a.label, countdown(at)), force = true)
         }, lin(MATCH, WRAP).apply { topMargin = dpi(16) })
         show()
         dlg.show()
     }
 
-    private fun about() = aboutSheet("OWO Buzz", "Silent alarms. Vibration only.",
+    private fun about() = Tour.used(this, "about").let { aboutSheet("OWO Buzz", "Silent alarms. Vibration only.",
         "An alarm that only vibrates, never rings: for meetings, class and church. It shows over the lock screen " +
             "and stays dim so it never lights up the room.",
-        listOf(), "StarScientist7/owo-buzz", onUpdate = { checkUpdates() }, onSupport = { supportSheet() }, love = true)
+        listOf(), "StarScientist7/owo-buzz", onUpdate = { checkUpdates() }, onSupport = { supportSheet() }, love = true,
+        onTour = { tour() }) }
+
+    // ---------------------------------------------------------------- showing people around
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        scroll.postDelayed({ welcomeOrTip() }, 400)
+    }
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() { if (!Tour.back()) super.onBackPressed() }
+
+    private var welcomedNow = false
+    private fun welcomeOrTip() {
+        if (welcomedNow || isFinishing) return
+        welcomedNow = true
+        if (!Tour.welcomed(this)) { Tour.welcome(this, "OWO Buzz") { tour() }; return }
+        val t = Tour.pickTip(this, tips()) ?: return
+        tipSlot.addView(Tour.tipCard(this, scroll, t), FrameLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dpi(14) })
+    }
+
+    private fun stNew() = Stop("set a buzz",
+        "Tap here, pick a time (or +15 min, +30 min, +1 h, +2 h for meetings) and add a label if you like.", { listOf(newBtn) })
+    private fun stList() = Stop("your buzzes",
+        "Tap a buzz to pause it or switch it back on. Long-press to remove it. The little wave shows how it will vibrate.", { listOf(list) })
+    private fun stAbout() = Stop("the  i  button",
+        "Updates, Support OWO, and this tour again whenever you want it.", { listOf(aboutView) })
+    private fun tourStops() = listOfNotNull(
+        stNew(), stList(),
+        if (banner.visibility == View.VISIBLE) Stop("one thing to fix",
+            "When this card shows, tap it: it takes you to the phone setting that would otherwise make buzzes late on a locked phone.",
+            { listOf(banner) }) else null,
+        stAbout())
+    private fun tour() { scroll.smoothScrollTo(0, 0); Tour.run(this, scroll, tourStops()) }
+
+    private fun has(pkg: String) = try { packageManager.getPackageInfo(pkg, 0); true } catch (e: Exception) { false }
+    private val site = "https://starscientist7.github.io/owo/"
+    /** OWO recommends his siblings, but only the apps this phone doesn't already have */
+    private fun promos() = listOf(
+        Triple("com.owo.tik", "promo_tik", "My friend OWO TIK saves videos and songs from TikTok and YouTube, and shows the data cost first."),
+        Triple("com.owo.volt", "promo_volt", "OWO Volt guards your battery and tells you the moment the power goes off."),
+        Triple("com.owo.planner", "promo_planner", "Got goals? OWO Planner breaks them into small steps and keeps a 🔥 streak for daily habits."),
+        Triple("com.owo.sentinel", "promo_sentinel", "If a thief swaps your SIM, OWO Sentinel quietly texts you where your phone is."),
+    ).filter { !has(it.first) }.map { (_, id, text) -> Tip(id, text, link = "Get it free →" to site) }
+
+    /** two Buzz tips, then one OWO sibling, and so on */
+    private fun tips(): List<Tip> {
+        val t = listOf(
+            Tip("quick", "In a hurry? In New buzz, tap +15 min, +30 min, +1 h or +2 h and you're set.", stNew()),
+            Tip("toggle", "Tap a buzz to pause it without deleting it. Tap again to switch it back on.", stList()),
+            Tip("label", "Give a buzz a label like “Staff meeting”: it shows big on the buzz screen so you know why it's buzzing."),
+            Tip("snooze", "When it buzzes, Snooze ${Scheduler.SNOOZE_MIN} min is a big button you can hit without looking."),
+            Tip("silent", "Buzz never makes a sound, even with your ringer on. Made for class, church and meetings."),
+            Tip("about", "Tap  i  for updates, Support OWO, and this tour again.", stAbout()))
+        val pr = promos().shuffled().toMutableList(); val out = ArrayList<Tip>()
+        t.forEachIndexed { i, tip -> out += tip; if (i % 2 == 1 && pr.isNotEmpty()) out += pr.removeAt(0) }
+        return out + pr
+    }
 
     private fun supportSheet() {
         val (dlg, box) = openSheet()
@@ -304,6 +469,20 @@ class MainActivity : Activity() {
         dlg.show()
     }
 
+    /** after "Later": a small strip stays until they update (says "ready" once it's pre-downloaded on Wi-Fi) */
+    private fun updStrip() {
+        updSlot.removeAllViews()
+        val r = Updater.available(this) ?: return
+        val ready = Updater.ready(this, r)
+        updSlot.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(16), dpi(12), dpi(14), dpi(12))
+            background = ripple(shape(alpha(Pal.accent, 0.10f), dp(20f), dpi(1), alpha(Pal.accent, 0.5f)), dp(20f))
+            addView(label("✦  Buzz ${r.version} is " + (if (ready) "ready to install" else "out"), 14f, Pal.ink, Fonts.regular), lin(0, WRAP, 1f))
+            addView(label(if (ready) "Install →" else "Update →", 13.5f, Pal.accent, Fonts.medium))
+            setOnClickListener { offerUpdate(r) }
+        }, FrameLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dpi(14) })
+    }
+
     private fun offerUpdate(r: Updater.Release) {
         val (dlg, box) = openSheet()
         box.addView(caps("Update available", Pal.accent))
@@ -311,10 +490,13 @@ class MainActivity : Activity() {
         box.addView(label("You have ${Updater.current(this)}", 14.5f, Pal.muted, Fonts.light))
         if (r.notes.isNotBlank()) box.addView(label(r.notes.replace("**", "").take(600), 14f, alpha(Pal.ink, 0.8f)).apply {
             setLineSpacing(0f, 1.25f) }, lin(MATCH, WRAP).apply { topMargin = dpi(14) })
-        val info = label("%.1f MB".format(r.size / 1048576.0) + if (Updater.metered(this)) " · on mobile data" else " · on Wi-Fi", 13.5f, Pal.muted).apply { gravity = Gravity.CENTER }
+        val ready = Updater.ready(this, r)
+        val info = label(if (ready) "Already downloaded · installs in seconds"
+            else "%.1f MB".format(r.size / 1048576.0) + if (Updater.metered(this)) " · on mobile data" else " · on Wi-Fi", 13.5f, Pal.muted).apply { gravity = Gravity.CENTER }
         box.addView(info, lin(MATCH, WRAP).apply { topMargin = dpi(16) })
-        box.addView(pill("Update now", true) { Updater.start(this, r) { info.text = it } }, lin(MATCH, WRAP).apply { topMargin = dpi(10) })
+        box.addView(pill(if (ready) "Install now" else "Update now", true) { Updater.start(this, r) { info.text = it } }, lin(MATCH, WRAP).apply { topMargin = dpi(10) })
         box.addView(pill("Later", false) { Updater.later(this, r); dlg.dismiss() }, lin(MATCH, WRAP).apply { topMargin = dpi(10) })
+        dlg.setOnDismissListener { updStrip() }
         dlg.show()
     }
 
