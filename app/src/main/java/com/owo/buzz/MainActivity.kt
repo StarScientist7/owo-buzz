@@ -233,7 +233,7 @@ class MainActivity : Activity() {
                 "fact" -> owoSay(OwoLines.fact(), true)
                 "tour" -> tour()
                 "welcome" -> Tour.welcome(this, "OWO Buzz") { tour() }
-                "tip" -> { tipSlot.removeAllViews(); tipSlot.addView(Tour.tipCard(this, scroll, tips().first { it.id.startsWith("promo") }),
+                "tip" -> { tipSlot.removeAllViews(); tipSlot.addView(Tour.tipCard(this, scroll, (tips().firstOrNull { it.id.startsWith("promo") } ?: tips().first())),
                     FrameLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dpi(14) }) }
                 else -> owo.doAct(a)
             }
