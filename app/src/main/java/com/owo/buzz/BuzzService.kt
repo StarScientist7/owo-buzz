@@ -38,12 +38,12 @@ class BuzzService : Service() {
         val id = i?.getIntExtra(Scheduler.EXTRA_ID, -1) ?: -1
         val label = i?.getStringExtra(Scheduler.EXTRA_LABEL) ?: ""
         when (i?.action) {
-            ACTION_STOP -> { finishBuzz(); return START_NOT_STICKY }
+            ACTION_STOP -> { Brag.woke(this); TipJar.happy(this); finishBuzz(); return START_NOT_STICKY }   // stopped = woke up (snooze isn't)
             ACTION_SNOOZE -> { Scheduler.snooze(this, id, label); finishBuzz(); return START_NOT_STICKY }
             ACTION_FIRE -> {
                 // one-shot alarm: switch it off once it has fired (snoozes don't touch it)
                 if (!i.getBooleanExtra(Scheduler.EXTRA_SNOOZE, false))
-                    AlarmStore.get(this, id)?.let { AlarmStore.put(this, it.copy(enabled = false)) }
+                    AlarmStore.get(this, id)?.let { AlarmStore.put(this, it.copy(enabled = false)) }; Widgets.refresh(this)
                 GuardService.sync(this)
             }
         }

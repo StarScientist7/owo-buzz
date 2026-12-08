@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_next_widget_desc">Your next silent alarm</string>
+    <string name="w_tonight_widget_desc">Every alarm that\'s on</string>
+    <string name="w_nap_widget_desc">A 20-minute silent nap in one tap</string>
+</resources>

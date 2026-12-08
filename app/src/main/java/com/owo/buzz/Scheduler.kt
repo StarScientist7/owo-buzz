@@ -32,10 +32,6 @@ object Scheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    /** the old broadcast-style alarm (v1.4 and before): cancel it so nothing fires twice */
-    private fun legacyPi(c: Context, code: Int): PendingIntent? = PendingIntent.getBroadcast(c, code,
-        Intent(c, AlarmReceiver::class.java), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
-    fun cancelLegacy(c: Context, code: Int) { legacyPi(c, code)?.let { c.getSystemService(AlarmManager::class.java).cancel(it); it.cancel() } }
 
     private fun setAt(c: Context, at: Long, pi: PendingIntent) {
         val am = c.getSystemService(AlarmManager::class.java)
@@ -51,13 +47,11 @@ object Scheduler {
     /** Schedules the alarm and returns the trigger time. */
     fun schedule(c: Context, a: Alarm): Long {
         val at = nextTrigger(a.hour, a.minute)
-        cancelLegacy(c, a.id)
         setAt(c, at, firePi(c, a.id, a.id, a.label, false))
         return at
     }
 
     fun cancel(c: Context, a: Alarm) {
-        cancelLegacy(c, a.id)
         c.getSystemService(AlarmManager::class.java).cancel(firePi(c, a.id, a.id, a.label, false))
     }
 
