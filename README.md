@@ -2,7 +2,7 @@
 
 **A silent alarm for Android: it only vibrates, never rings.** For meetings, class and church.
 
-Part of the **OWO** family, alongside [OWO Planner](https://github.com/StarScientist7/owo-planner), [OWO Volt](https://github.com/StarScientist7/owo-volt), [OWO TIK](https://github.com/StarScientist7/owo-tik), [OWO Sentinel](https://github.com/StarScientist7/owo-sentinel), and the desktop [OWO Match Centre](https://github.com/StarScientist7/DLS-match-centre).
+Part of the **OWO** family, alongside [OWO Planner](https://github.com/StarScientist7/owo-planner), [OWO Volt](https://github.com/StarScientist7/owo-volt), [OWO TIK](https://github.com/StarScientist7/owo-tik), [OWO Sentinel](https://github.com/StarScientist7/owo-sentinel), [OWO DROP](https://github.com/StarScientist7/owo-drop), and the desktop [OWO Match Centre](https://github.com/StarScientist7/DLS-match-centre).
 
 <p align="center">
   <img src="docs/screens/main.png" width="36%">
