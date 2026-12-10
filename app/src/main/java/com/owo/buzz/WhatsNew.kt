@@ -7,13 +7,9 @@ import android.content.pm.ApplicationInfo
 object WhatsNew {
     /** the release these notes belong to: update both with every release.
      *  STAR's rule: at most 5 items and at most 2 jokes (share line + one more); the rest short and plain. */
-    const val FOR = "2.1"
+    const val FOR = "2.1.2"
     val ITEMS = listOf(
-        "Widgets" to "Next buzz, tonight's list and a 20-minute nap button on your home screen.",
-        "Show it off" to "7 quiet mornings? OWO makes you a card for your socials. 0 roommates disturbed.",
-        "Send the app itself" to "The paper plane now sends the whole app, even with zero bars. Their roommates will thank you. Your invite code rides along, and OWO tells you when a friend joins.",
-        "Back up & restore" to "New phone? Your buzzes come along.",
-        "Talk to STAR" to "Support & feedback has a message box. STAR reads every one, and can reply right here in the app.")
+        "Replies from STAR" to "Write to STAR from Support & feedback and the reply now waits quietly until you tap Thanks. No sound, obviously.")
 
     private fun p(c: Context) = c.getSharedPreferences("whatsnew", Context.MODE_PRIVATE)
     private fun ver(c: Context) = (c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "").removeSuffix("-test")
