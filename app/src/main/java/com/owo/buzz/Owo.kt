@@ -528,6 +528,7 @@ class Owo(c: Context, private val portrait: Boolean = false) : View(c) {
 
     /** the lavender sleep mask: a band round his head, the mask on his forehead; it slides over his eyes to doze */
     private fun drawMask(c: Canvas, cx: Float, cy: Float, fx: Float, ey: Float, eo: Float, er: Float, r: Float) {
+        val lav = if (Perk.on) 0xFFE8B84A.toInt() else this.lav     // Gold Crown: a golden sleep mask
         val upY = cy - r * 0.62f
         val my = upY + (ey - upY) * mask
         p.style = Paint.Style.STROKE; p.strokeWidth = d(1.8f); p.strokeCap = Paint.Cap.ROUND; p.color = alpha(lav, 0.85f)

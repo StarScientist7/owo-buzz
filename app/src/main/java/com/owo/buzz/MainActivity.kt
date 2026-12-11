@@ -140,7 +140,9 @@ class MainActivity : Activity() {
         Updater.resume(this); Love.onReply = { replySheet(it) }; Love.resume(this)
         if (Crash.unseen(this)) owo.post { if (!isFinishing) crashSheet() }
         else { val nf = Love.newFriends(this)
-            if (nf > 0) owo.post { if (!isFinishing) cheerSheet() }
+            val ks = if (wasWelcomed) Love.newKeepsake(this) else 0     // never on top of the welcome tour
+            if (ks > 0) owo.post { if (!isFinishing) keepsakeSheet(ks) }
+            else if (nf > 0) owo.post { if (!isFinishing) cheerSheet() }
             else if (wasWelcomed && Love.shouldAskInvite(this)) owo.post { if (!isFinishing) inviteAskSheet() }
             else if (wasWelcomed && Brag.due(this) != null) Brag.due(this)?.let { m -> owo.post { if (!isFinishing) bragSheet(m) } }
             else if (wasWelcomed && !WhatsNew.shownNow && TipJar.due(this)) owo.post { if (!isFinishing) tipSheet() }
@@ -296,7 +298,7 @@ class MainActivity : Activity() {
             val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
             val sw = SoftSwitch(this).apply { set(a.enabled, false) }
             side.addView(sw)
-            side.addView(Wave(this, BuzzService.PATTERN, if (a.enabled) Pal.accent else alpha(Pal.muted, 0.5f)),
+            side.addView(Wave(this, BuzzService.pattern(this), if (a.enabled) Pal.accent else alpha(Pal.muted, 0.5f)),
                 lin(dpi(78), dpi(26)).apply { topMargin = dpi(14) })
             row.addView(side)
             val toggle = {
@@ -442,12 +444,13 @@ class MainActivity : Activity() {
     private fun stAbout() = Stop("share and  i ",
         "The paper plane shares OWO Buzz with a friend. The  i  holds updates, Support OWO, and this tour again whenever you want it.", { listOf(shareView, aboutView) },
         extra = "Show me the About page" to { Tour.aboutNext = true; about() })
+    private fun stKeep() = Stop("keepsakes", "Friends who type your invite code earn you keepsakes: 5 friends get you the Silver Pin, 20 get you the Gold Crown plus the Heartbeat buzz. Your code and how close you are live under the paper plane.", { listOf(shareView) })
     private fun tourStops() = listOfNotNull(
         stNew(), stList(),
         if (banner.visibility == View.VISIBLE) Stop("one thing to fix",
             "When this card shows, tap it: it takes you to the phone setting that would otherwise make buzzes late on a locked phone.",
             { listOf(banner) }) else null,
-        stAbout())
+        stKeep(), stAbout())
     private fun tour() { scroll.smoothScrollTo(0, 0); Tour.run(this, scroll, tourStops()) }
 
     private fun has(pkg: String) = try { packageManager.getPackageInfo(pkg, 0); true } catch (e: Exception) { false }
@@ -462,7 +465,8 @@ class MainActivity : Activity() {
 
     /** two Buzz tips, then one OWO sibling, and so on */
     private fun tips(): List<Tip> {
-        val t = listOf(
+        val t = listOfNotNull(
+            if (Love.friends(this) >= 20) null else Tip("keepsakes", "Bring 5 friends with your invite code and you get the Silver Pin. Bring 20 for the Gold Crown and the Heartbeat buzz. Bragging rights included.", stKeep()),
             Tip("quick", "In a hurry? In New buzz, tap +15 min, +30 min, +1 h or +2 h and you're set.", stNew()),
             Tip("toggle", "Tap a buzz to pause it without deleting it. Tap again to switch it back on.", stList()),
             Tip("label", "Give a buzz a label like “Staff meeting”: it shows big on the buzz screen so you know why it's buzzing."),
@@ -581,6 +585,7 @@ class MainActivity : Activity() {
     private var wasWelcomed = false     // true from the second launch on: never ask for a code on top of the welcome
 
     private fun shareSheet() {
+        Tour.used(this, "keepsakes")
         val (dlg, box) = openSheet()
         box.addView(caps("Share OWO Buzz", Pal.accent))
         Love.myCode(this)?.let { code ->
@@ -588,6 +593,16 @@ class MainActivity : Activity() {
             box.addView(label(if (n > 0) "Your invite code: $code · you've brought $n friend${if (n == 1) "" else "s"} 🏆" else "Your invite code: $code. Friends type it once and you get the credit 🏆",
                 14f, Pal.ink, Fonts.regular).apply { setLineSpacing(0f, 1.25f) }, lin(MATCH, WRAP).apply { topMargin = dpi(10) })
         }
+        box.addView(android.widget.LinearLayout(this).apply { gravity = Gravity.CENTER
+            for ((t, art, need) in listOf(Triple("Silver Pin", R.drawable.keepsake_pin, 5), Triple("Gold Crown", R.drawable.keepsake_crown, 20))) { val got = Love.friends(this@MainActivity) >= need
+                addView(android.widget.ImageView(this@MainActivity).apply { setImageResource(art); alpha = if (got) 1f else 0.35f; if (!got) colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) }) }, android.widget.LinearLayout.LayoutParams(dpi(30), dpi(30)).apply { marginStart = dpi(8) })
+                addView(label(t, 14f, Pal.ink, Fonts.regular).apply { alpha = if (got) 1f else 0.35f; setPadding(dpi(6), 0, dpi(8), 0) }) }
+        }, lin(MATCH, WRAP).apply { topMargin = dpi(12) })
+        box.addView(label(Love.ladderLine(this), 13.5f, Pal.accent, Fonts.regular).apply { gravity = Gravity.CENTER }, lin(MATCH, WRAP).apply { topMargin = dpi(6) })
+        if (Perk.on) box.addView(label("", 13.5f, Pal.ink, Fonts.regular).apply { gravity = Gravity.CENTER; setPadding(0, dpi(8), 0, dpi(8))
+            fun bind() { text = if (Perk.heartbeat(this@MainActivity)) "💛 Heartbeat buzz is on · tap for the classic buzz" else "Classic buzz is on · tap for your Heartbeat buzz 💛" }
+            bind(); setOnClickListener { Perk.setHeartbeat(this@MainActivity, !Perk.heartbeat(this@MainActivity)); bind(); recreate() } }, lin(MATCH, WRAP))
+        if (Love.canThankFriend(this)) box.addView(label("Got a friend's code? Type it here ›", 14.5f, Pal.accent, Fonts.regular).apply { setPadding(0, dpi(12), 0, dpi(2)); setOnClickListener { dlg.dismiss(); inviteAskSheet() } }, lin(MATCH, WRAP))
         box.addView(pill("Send the app itself", true) { dlg.dismiss(); if (!ShareApp.sendApk(this)) ShareApp.send(this) }, lin(MATCH, WRAP).apply { topMargin = dpi(20) })
         box.addView(label(ShareApp.offlineLine(this), 14f, Pal.muted, Fonts.regular).apply { setLineSpacing(0f, 1.25f) }, lin(MATCH, WRAP).apply { topMargin = dpi(10) })
         box.addView(label("Send a link instead", 15f, Pal.ink, Fonts.regular).apply { gravity = Gravity.CENTER; setPadding(0, dpi(16), 0, dpi(6)); setOnClickListener { dlg.dismiss(); ShareApp.send(this@MainActivity) } }, lin(MATCH, WRAP))
@@ -653,6 +668,20 @@ class MainActivity : Activity() {
             16f, Pal.ink, Fonts.regular).apply { setLineSpacing(0f, 1.3f) }, lin(MATCH, WRAP).apply { topMargin = dpi(12) })
         box.addView(pill("Send it to one more", true) { dlg.dismiss(); shareSheet() }, lin(MATCH, WRAP).apply { topMargin = dpi(20) })
         box.addView(label("Nice", 15f, Pal.muted, Fonts.regular).apply { gravity = Gravity.CENTER; setPadding(0, dpi(14), 0, dpi(6)); setOnClickListener { dlg.dismiss() } }, lin(MATCH, WRAP))
+        dlg.show()
+    }
+
+    /** a keepsake reached (5 friends = Silver Pin, 20 = Gold Crown): shown once, a proper moment */
+    private fun keepsakeSheet(tier: Int) {
+        val n = Love.friends(this)
+        val (dlg, box) = openSheet()
+        if (tier >= 20 && !Perk.on) dlg.setOnDismissListener { if (!isFinishing) recreate() }   // put the gold on
+        box.addView(android.widget.ImageView(this).apply { setImageResource(if (tier >= 20) R.drawable.keepsake_crown else R.drawable.keepsake_pin); scaleX = .5f; scaleY = .5f; alpha = 0f; animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(150).setDuration(650).setInterpolator(android.view.animation.OvershootInterpolator(2.2f)).start() }, lin(dpi(150), dpi(150)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        box.addView(caps(Love.keepsakeTitle(tier), Pal.accent))
+        box.addView(label(Love.keepsakeLine(tier, n) + (if (tier >= 20) "\n\nPerk unlocked: the Heartbeat buzz (lub-DUB, made for crown wearers) and a golden sleep mask for OWO. Switch it under Share." else ""),
+            16f, Pal.ink, Fonts.regular).apply { setLineSpacing(0f, 1.3f) }, lin(MATCH, WRAP).apply { topMargin = dpi(12) })
+        box.addView(pill("Show it off", true) { dlg.dismiss(); if (!Brag.shareKeepsake(this, tier)) shareSheet() }, lin(MATCH, WRAP).apply { topMargin = dpi(20) })
+        box.addView(label("Wear it proudly", 15f, Pal.muted, Fonts.regular).apply { gravity = Gravity.CENTER; setPadding(0, dpi(14), 0, dpi(6)); setOnClickListener { dlg.dismiss() } }, lin(MATCH, WRAP))
         dlg.show()
     }
 

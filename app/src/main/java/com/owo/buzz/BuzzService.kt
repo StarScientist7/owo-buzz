@@ -28,6 +28,9 @@ class BuzzService : Service() {
         var onFinished: (() -> Unit)? = null
         // off, on, off, on, off ... repeats from index 1: "bzz-bzz ... bzz-bzz"
         val PATTERN = longArrayOf(0, 600, 250, 600, 1200)
+        // Heartbeat (Gold Crown perk): lub-DUB ... lub-DUB, still firm enough to wake you
+        val HEARTBEAT = longArrayOf(0, 260, 140, 560, 900)
+        fun pattern(c: android.content.Context): LongArray { Perk.on = Love.friends(c) >= 20; return if (Perk.heartbeat(c)) HEARTBEAT else PATTERN }
     }
 
     private var vib: Vibrator? = null
@@ -101,7 +104,7 @@ class BuzzService : Service() {
             getSystemService(VibratorManager::class.java).defaultVibrator
         else getSystemService(Vibrator::class.java)
         vib = v
-        val effect = VibrationEffect.createWaveform(PATTERN, 1)
+        val effect = VibrationEffect.createWaveform(pattern(this), 1)
         if (Build.VERSION.SDK_INT >= 33) {
             v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
         } else {

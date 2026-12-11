@@ -37,7 +37,7 @@ class RingActivity : Activity() {
 
         val frame = FrameLayout(this).apply { setBackgroundColor(Pal.bg) }
         val clockBox = FrameLayout(this)
-        clockBox.addView(Ripples(this, BuzzService.PATTERN), FrameLayout.LayoutParams(MATCH, MATCH))
+        clockBox.addView(Ripples(this, BuzzService.pattern(this)), FrameLayout.LayoutParams(MATCH, MATCH))
         // big time without AM/PM (it fell onto a second line), AM/PM small underneath
         val times = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         times.addView(TextClock(this).apply {
@@ -57,7 +57,7 @@ class RingActivity : Activity() {
         col.addView(caps("Buzzing · silent", Pal.accent).apply { gravity = Gravity.CENTER })
         col.addView(clockBox, lin(MATCH, 0, 1f))
         col.addView(label(label.ifBlank { "Time" }, 26f, Pal.ink, Fonts.light).apply { gravity = Gravity.CENTER })
-        col.addView(Wave(this, BuzzService.PATTERN).apply { live = true }, lin(dpi(140), dpi(30)).apply { topMargin = dpi(14) })
+        col.addView(Wave(this, BuzzService.pattern(this)).apply { live = true }, lin(dpi(140), dpi(30)).apply { topMargin = dpi(14) })
         col.addView(View(this), lin(1, dpi(36)))
         col.addView(pill("Stop", true) { send(BuzzService.ACTION_STOP) }.apply { textSize = 20f; setPadding(0, dpi(22), 0, dpi(22)) },
             lin(MATCH, WRAP))

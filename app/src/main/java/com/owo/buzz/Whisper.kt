@@ -28,6 +28,13 @@ import android.widget.TextView
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** Buzz's perk for the Gold Crown (20 friends): the "Heartbeat" buzz (switchable) and a golden sleep mask */
+object Perk {
+    var on = false
+    fun heartbeat(c: Context) = on && c.getSharedPreferences("perk", Context.MODE_PRIVATE).getBoolean("heartbeat", true)
+    fun setHeartbeat(c: Context, v: Boolean) = c.getSharedPreferences("perk", Context.MODE_PRIVATE).edit().putBoolean("heartbeat", v).apply()
+}
+
 object Pal {
     var dark = true
     var bg = 0; var card = 0; var ink = 0; var muted = 0; var line = 0; var accent = 0; var onAccent = 0
@@ -41,6 +48,7 @@ object Pal {
             bg = c(0xFFF1EEF6); card = c(0xFFFFFFFF); ink = c(0xFF221E33); muted = c(0xFF8C86A0)
             line = c(0xFFE3DEEC); accent = c(0xFF7D6BEA); onAccent = c(0xFFFFFFFF)
         }
+        Perk.on = Love.friends(ctx) >= 20
     }
     /** the ring screen is always dim and dark, so it never lights up a meeting room */
     fun night() { dark = true; bg = c(0xFF06070D); card = c(0xFF111321); ink = c(0xFFB9B4D6); muted = c(0xFF5E5A78)

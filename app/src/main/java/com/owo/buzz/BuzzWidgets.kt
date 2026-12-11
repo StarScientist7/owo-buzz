@@ -10,7 +10,7 @@ import java.util.Date
 /** Buzz's widgets: soft night card, thin type, one lilac accent. */
 private fun Canvas.night(w: Float, h: Float) = card(w, h, Pal.card, 24f, Pal.line)
 /** the sky just before dawn (indigo, lavender, soft rose) rising from the bottom into the space below [end] */
-private fun Canvas.dawn(w: Float, h: Float, end: Float) = glow(w, h, h - 2f, end + 8f, intArrayOf(0xFF4F5BD5.toInt(), Pal.accent, 0xFFE59BBE.toInt()), 24f, 0x70)
+private fun Canvas.dawn(w: Float, h: Float, end: Float) = glow(w, h, h - 2f, end + 8f, (if (Perk.on) intArrayOf(0xFFB8860B.toInt(), 0xFFFFE08A.toInt(), 0xFFB8860B.toInt()) else intArrayOf(0xFF4F5BD5.toInt(), Pal.accent, 0xFFE59BBE.toInt())), 24f, 0x70)
 private fun clock(c: Context, at: Long) = android.text.format.DateFormat.getTimeFormat(c).format(Date(at))
 private fun upcoming(c: Context) = AlarmStore.all(c).filter { it.enabled }.map { it to Scheduler.nextTrigger(it.hour, it.minute) }.sortedBy { it.second }
 
