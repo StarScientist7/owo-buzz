@@ -157,7 +157,22 @@ class MainActivity : Activity() {
         // TECNO / Infinix / itel (HiOS): this switch freezes every downloaded app at screen-off, so a locked
         // phone held buzzes until it was woken (proved in the log, Alarmy too). Off = buzzes on time.
         val hiosSaver = Settings.System.getInt(contentResolver, "background_power_saving_enable", 0) == 1
+        val late = Clock.late(this)
         when {
+            late != null -> {
+                bannerHead.text = "YOUR ${late.first} BUZZ CAME ${late.second} MIN LATE"
+                bannerText.text = "Your phone held it back to save battery. Tap to switch on what keeps OWO Buzz on time." +
+                    if (hiosSaver) " (Search Settings for \"background power saving\" and turn it off.)" else ""
+                banner.setOnClickListener {
+                    Clock.lateSeen(this)
+                    startActivity(when {
+                        hiosSaver -> Intent(Settings.ACTION_SETTINGS)
+                        !keepAlive -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                        else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                    })
+                }
+                banner.visibility = View.VISIBLE
+            }
             hiosSaver -> {
                 bannerHead.text = "BUZZES WILL BE LATE WHILE LOCKED"
                 bannerText.text = "Your phone's \"Background power saving\" holds alarms until you wake the screen. " +
@@ -728,10 +743,9 @@ class MainActivity : Activity() {
         box.addView(label("Support OWO", 30f, Pal.ink, Fonts.light))
         box.addView(label(Support.NOTE, 14.5f, Pal.muted).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.3f) },
             lin(MATCH, WRAP).apply { topMargin = dpi(10) })
-        box.addView(caps(Support.NETWORK, Pal.accent), lin(WRAP, WRAP).apply { topMargin = dpi(22) })
-        box.addView(label(Support.NUMBER, 40f, Pal.ink, Fonts.thin), lin(WRAP, WRAP).apply { topMargin = dpi(2) })
-        box.addView(pill("Send with MTN MoMo", true) { Support.dial(this) }, lin(MATCH, WRAP).apply { topMargin = dpi(18) })
-        box.addView(pill("Copy number", false) { Support.copy(this) }, lin(MATCH, WRAP).apply { topMargin = dpi(10) })
+        box.addView(label(Support.SOON, 14.5f, alpha(Pal.ink, 0.8f)).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.25f) },
+            lin(MATCH, WRAP).apply { topMargin = dpi(16) })
+        box.addView(pill("Tell a friend", true) { dlg.dismiss(); shareSheet() }, lin(MATCH, WRAP).apply { topMargin = dpi(18) })
         dlg.show()
     }
 

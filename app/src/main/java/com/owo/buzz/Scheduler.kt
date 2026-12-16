@@ -11,6 +11,7 @@ object Scheduler {
     const val EXTRA_ID = "id"
     const val EXTRA_LABEL = "label"
     const val EXTRA_SNOOZE = "snooze"
+    const val EXTRA_AT = "at"          // when the buzz was meant to fire (to spot a late one)
     const val SNOOZE_MIN = 5
     private const val SNOOZE_BASE = 100000
 
@@ -25,15 +26,15 @@ object Scheduler {
 
     /** The alarm starts the buzz service directly. HiOS "Hiber" holds BROADCASTS to a frozen app until the
      *  screen is woken (that's what broke locked buzzes), but a service start makes it unfreeze the app. */
-    private fun firePi(c: Context, code: Int, id: Int, label: String, snooze: Boolean): PendingIntent {
+    private fun firePi(c: Context, code: Int, id: Int, label: String, snooze: Boolean, at: Long = 0L): PendingIntent {
         val i = Intent(c, BuzzService::class.java).setAction(BuzzService.ACTION_FIRE)
-            .putExtra(EXTRA_ID, id).putExtra(EXTRA_LABEL, label).putExtra(EXTRA_SNOOZE, snooze)
+            .putExtra(EXTRA_ID, id).putExtra(EXTRA_LABEL, label).putExtra(EXTRA_SNOOZE, snooze).putExtra(EXTRA_AT, at)
         return PendingIntent.getForegroundService(c, code, i,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
 
-    private fun setAt(c: Context, at: Long, pi: PendingIntent) {
+    private fun setAt(c: Context, at: Long, pi0: (Long) -> PendingIntent) { val pi = pi0(at)
         val am = c.getSystemService(AlarmManager::class.java)
         val show = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE)
@@ -47,7 +48,8 @@ object Scheduler {
     /** Schedules the alarm and returns the trigger time. */
     fun schedule(c: Context, a: Alarm): Long {
         val at = nextTrigger(a.hour, a.minute)
-        setAt(c, at, firePi(c, a.id, a.id, a.label, false))
+        setAt(c, at) { t -> firePi(c, a.id, a.id, a.label, false, t) }
+        Clock.remember(c)
         return at
     }
 
@@ -56,7 +58,6 @@ object Scheduler {
     }
 
     fun snooze(c: Context, id: Int, label: String) {
-        setAt(c, System.currentTimeMillis() + SNOOZE_MIN * 60_000L,
-            firePi(c, SNOOZE_BASE + id, id, label, true))
+        setAt(c, System.currentTimeMillis() + SNOOZE_MIN * 60_000L) { t -> firePi(c, SNOOZE_BASE + id, id, label, true, t) }
     }
 }

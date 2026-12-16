@@ -44,6 +44,7 @@ class BuzzService : Service() {
             ACTION_STOP -> { Brag.woke(this); TipJar.happy(this); finishBuzz(); return START_NOT_STICKY }   // stopped = woke up (snooze isn't)
             ACTION_SNOOZE -> { Scheduler.snooze(this, id, label); finishBuzz(); return START_NOT_STICKY }
             ACTION_FIRE -> {
+                Clock.checkLate(this, i.getLongExtra(Scheduler.EXTRA_AT, 0L), label)
                 // one-shot alarm: switch it off once it has fired (snoozes don't touch it)
                 if (!i.getBooleanExtra(Scheduler.EXTRA_SNOOZE, false))
                     AlarmStore.get(this, id)?.let { AlarmStore.put(this, it.copy(enabled = false)) }; Widgets.refresh(this)
