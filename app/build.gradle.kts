@@ -18,8 +18,8 @@ android {
         applicationId = "com.owo.buzz"
         minSdk = 26
         targetSdk = 34
-        versionCode = 17
-        versionName = "2.3.1"
+        versionCode = 18
+        versionName = "2.3.2"
     }
     signingConfigs {
         if (keyProps.containsKey("storeFile")) create("release") {
