@@ -41,13 +41,19 @@ class BuzzService : Service() {
         val id = i?.getIntExtra(Scheduler.EXTRA_ID, -1) ?: -1
         val label = i?.getStringExtra(Scheduler.EXTRA_LABEL) ?: ""
         when (i?.action) {
-            ACTION_STOP -> { Brag.woke(this); TipJar.happy(this); finishBuzz(); return START_NOT_STICKY }   // stopped = woke up (snooze isn't)
-            ACTION_SNOOZE -> { Scheduler.snooze(this, id, label); finishBuzz(); return START_NOT_STICKY }
+            ACTION_STOP -> { Brag.woke(this); TipJar.happy(this); BuzzLog.add(this, label, "stopped"); BuzzLog.setSnoozes(this, id, 0); finishBuzz(); return START_NOT_STICKY }   // stopped = woke up (snooze isn't)
+            ACTION_SNOOZE -> {
+                val a = AlarmStore.get(this, id); val n = BuzzLog.snoozes(this, id)
+                if (a?.firm == true && n >= BuzzLog.MAX_SNOOZES) return START_NOT_STICKY                 // firm stop: no 4th snooze, keep buzzing
+                BuzzLog.setSnoozes(this, id, n + 1); BuzzLog.add(this, label, "snoozed")
+                Scheduler.snooze(this, id, label); finishBuzz(); return START_NOT_STICKY }
             ACTION_FIRE -> {
                 Clock.checkLate(this, i.getLongExtra(Scheduler.EXTRA_AT, 0L), label)
                 // one-shot alarm: switch it off once it has fired (snoozes don't touch it)
-                if (!i.getBooleanExtra(Scheduler.EXTRA_SNOOZE, false))
-                    AlarmStore.get(this, id)?.let { AlarmStore.put(this, it.copy(enabled = false)) }; Widgets.refresh(this)
+                // repeating buzzes book their next day instead
+                if (!i.getBooleanExtra(Scheduler.EXTRA_SNOOZE, false)) { BuzzLog.setSnoozes(this, id, 0)
+                    AlarmStore.get(this, id)?.let { if (it.days == 0) AlarmStore.put(this, it.copy(enabled = false)) else if (it.enabled) Scheduler.schedule(this, it) } }
+                Widgets.refresh(this); BuzzLog.add(this, label, "buzzed")
                 GuardService.sync(this)
             }
         }
@@ -58,7 +64,7 @@ class BuzzService : Service() {
             startForeground(NOTIF_ID, n)
         }
         running = true
-        startVibration()
+        startVibration(AlarmStore.get(this, id))
         // with "Display over other apps", put the buzz screen straight on top (the notification also does this)
         if (android.provider.Settings.canDrawOverlays(this)) try {
             startActivity(Intent(this, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -94,18 +100,35 @@ class BuzzService : Service() {
             .setOngoing(true)
             .setContentIntent(ring)
             .setFullScreenIntent(ring, true)
-            .addAction(Notification.Action.Builder(null as Icon?, "Stop", act(1, ACTION_STOP)).build())
+            .addAction(Notification.Action.Builder(null as Icon?, if (AlarmStore.get(this, id)?.firm == true) "Open to stop" else "Stop",
+                if (AlarmStore.get(this, id)?.firm == true) ring else act(1, ACTION_STOP)).build())
             .addAction(Notification.Action.Builder(null as Icon?, "Snooze ${Scheduler.SNOOZE_MIN} min",
                 act(2, ACTION_SNOOZE)).build())
             .build()
     }
 
-    private fun startVibration() {
+    private val ramp = android.os.Handler(android.os.Looper.getMainLooper())
+    /** GENTLE START (Buzz feature #3): soft, then stronger every 10 s, full after 30 s (phones without strength control just start full) */
+    private fun startVibration(a: Alarm?) {
         val v = if (Build.VERSION.SDK_INT >= 31)
             getSystemService(VibratorManager::class.java).defaultVibrator
         else getSystemService(Vibrator::class.java)
         vib = v
-        val effect = VibrationEffect.createWaveform(pattern(this), 1)
+        val pat = Patterns.of(this, a)
+        if (a?.gentle == true && v.hasAmplitudeControl()) {
+            val steps = floatArrayOf(0.25f, 0.5f, 0.75f, 1f)
+            fun stage(k: Int) {
+                if (!running) return
+                val amp = (255 * steps[k]).toInt().coerceIn(1, 255)
+                val amps = IntArray(pat.size) { i -> if (i % 2 == 1) amp else 0 }
+                play(v, VibrationEffect.createWaveform(pat, amps, 1))
+                if (k < steps.size - 1) ramp.postDelayed({ stage(k + 1) }, 10_000)
+            }
+            stage(0); return
+        }
+        play(v, VibrationEffect.createWaveform(pat, 1))
+    }
+    private fun play(v: Vibrator, effect: VibrationEffect) {
         if (Build.VERSION.SDK_INT >= 33) {
             v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
         } else {
@@ -116,6 +139,7 @@ class BuzzService : Service() {
     }
 
     private fun finishBuzz() {
+        ramp.removeCallbacksAndMessages(null)
         vib?.cancel()
         running = false
         stopForeground(STOP_FOREGROUND_REMOVE)

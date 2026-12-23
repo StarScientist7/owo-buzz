@@ -43,7 +43,7 @@ object Clock {
             on.forEach { Scheduler.schedule(c, it) }                                         // back at the right local times
             remember(c)
             if (on.isEmpty() || !(zoneMoved || jumped)) return
-            val next = on.minOf { Scheduler.nextTrigger(it.hour, it.minute) }
+            val next = on.minOf { Scheduler.next(it) }
             val hm = android.text.format.DateFormat.getTimeFormat(c).format(java.util.Date(next))
             val why = if (zoneMoved) "Your time zone changed" else "Your phone's clock changed"
             tell(c, "$why. Alarms moved too", "OWO Buzz set ${if (on.size == 1) "your alarm" else "all ${on.size} alarms"} to the new time. Next buzz: $hm.")

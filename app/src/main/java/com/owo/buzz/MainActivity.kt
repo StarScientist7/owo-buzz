@@ -59,7 +59,7 @@ class MainActivity : Activity() {
         frame.addView(scroll, FrameLayout.LayoutParams(MATCH, MATCH))
         val scrim = scrim(); frame.addView(scrim, FrameLayout.LayoutParams(MATCH, 0))
         frame.setOnApplyWindowInsetsListener { _, ins ->
-            col.setPadding(dpi(22), dpi(26) + ins.systemWindowInsetTop, dpi(22), dpi(40))
+            col.setPadding(dpi(22), dpi(26) + ins.systemWindowInsetTop, dpi(22), dpi(40) + (if (android.os.Build.VERSION.SDK_INT >= 35) ins.systemWindowInsetBottom else 0))   // Android 15+: clear of the nav bar
             scrim.layoutParams = scrim.layoutParams.apply { height = ins.systemWindowInsetTop + dpi(16) }
             ins
         }
@@ -128,6 +128,8 @@ class MainActivity : Activity() {
         col.addView(list, lin(MATCH, WRAP).apply { topMargin = dpi(18) })
         col.addView(label("Long-press a buzz to remove it.", 13f, Pal.muted, Fonts.light).apply { gravity = Gravity.CENTER },
             lin(MATCH, WRAP).apply { topMargin = dpi(6) })
+        col.addView(label("Buzz log ›", 14f, Pal.accent, Fonts.medium).apply { gravity = Gravity.CENTER; setPadding(0, dpi(10), 0, dpi(10)); setOnClickListener { logSheet() } },
+            lin(MATCH, WRAP).apply { topMargin = dpi(4) })
         setContentView(frame)
 
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -151,8 +153,10 @@ class MainActivity : Activity() {
         owoTest(intent)
         lastTouch = System.currentTimeMillis(); factsThisVisit = 0; owo.removeCallbacks(idle); owo.postDelayed(idle, 5_000)
         Updater.check(this, "owo-buzz", false) { r -> updStrip(); r?.let { offerUpdate(it) } }
-        val keepAlive = (Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "")
+        // Play build has no Accessibility keep-alive (Play bans it): it asks for Battery: Unrestricted instead
+        val keepAlive = BuildConfig.PLAY || (Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "")
             .contains("$packageName/")
+        val battFree = !BuildConfig.PLAY || getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         val fullScreen = Build.VERSION.SDK_INT < 34 || getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
         val overlay = Settings.canDrawOverlays(this)
         // TECNO / Infinix / itel (HiOS): this switch freezes every downloaded app at screen-off, so a locked
@@ -185,6 +189,12 @@ class MainActivity : Activity() {
                 bannerHead.text = "ONE SWITCH NEEDED"
                 bannerText.text = "Allow \"Display over other apps\" so a buzz can wake a locked phone. Tap, then switch OWO Buzz on."
                 banner.setOnClickListener { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+                banner.visibility = View.VISIBLE
+            }
+            !battFree -> {
+                bannerHead.text = "ONE BATTERY SWITCH"
+                bannerText.text = "So your phone never holds a buzz back: tap, then Battery → Unrestricted."
+                banner.setOnClickListener { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
                 banner.visibility = View.VISIBLE
             }
             !keepAlive -> {
@@ -229,7 +239,7 @@ class MainActivity : Activity() {
         val pr = getSharedPreferences("owo", MODE_PRIVATE)
         if (System.currentTimeMillis() - pr.getLong("greeted", 0) < 30 * 60_000) return
         val armed = AlarmStore.all(this).filter { it.enabled }
-        val next = armed.minOfOrNull { Scheduler.nextTrigger(it.hour, it.minute) }
+        val next = armed.minOfOrNull { Scheduler.next(it) }
         val h = java.time.LocalTime.now().hour
         val line = when {
             next != null && (h >= 21 || h < 2) -> OwoLines.night(countdown(next))
@@ -291,9 +301,9 @@ class MainActivity : Activity() {
         list.removeAllViews()
         val alarms = AlarmStore.all(this).sortedWith(compareBy({ it.hour }, { it.minute }))
         val armed = alarms.filter { it.enabled }
-        val next = armed.minByOrNull { Scheduler.nextTrigger(it.hour, it.minute) }
+        val next = armed.minByOrNull { Scheduler.next(it) }
         status.text = if (next == null) "Nothing set. Your phone will stay still."
-            else "${armed.size} buzz${if (armed.size > 1) "es" else ""} set · next in ${countdown(Scheduler.nextTrigger(next.hour, next.minute))}"
+            else "${armed.size} buzz${if (armed.size > 1) "es" else ""} set · next in ${countdown(Scheduler.next(next))}"
         if (alarms.isEmpty()) {
             list.addView(label("A quiet day.\nAdd a buzz for your next meeting.", 20f, Pal.muted, Fonts.light).apply {
                 gravity = Gravity.CENTER; setLineSpacing(0f, 1.2f); setPadding(0, dpi(40), 0, dpi(20)) })
@@ -308,13 +318,15 @@ class MainActivity : Activity() {
                 includeFontPadding = false })
             if (a.label.isNotBlank()) texts.addView(label(a.label, 16f, if (a.enabled) Pal.ink else Pal.muted, Fonts.medium),
                 lin(WRAP, WRAP).apply { topMargin = dpi(4) })
-            texts.addView(label(if (a.enabled) "in ${countdown(Scheduler.nextTrigger(a.hour, a.minute))}" else "off",
+            val extra = listOfNotNull(Days.text(a.days).ifBlank { null }, Patterns.all[a.pat]?.first?.takeIf { a.pat != "steady" }, "soft start".takeIf { a.gentle }, "firm".takeIf { a.firm }).joinToString(" · ")
+            if (extra.isNotEmpty()) texts.addView(label(extra, 13f, if (a.enabled) Pal.accent else Pal.muted, Fonts.medium), lin(WRAP, WRAP).apply { topMargin = dpi(2) })
+            texts.addView(label(if (a.enabled) "in ${countdown(Scheduler.next(a))}" else "off",
                 13f, Pal.muted), lin(WRAP, WRAP).apply { topMargin = dpi(2) })
             row.addView(texts, lin(0, WRAP, 1f))
             val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
             val sw = SoftSwitch(this).apply { set(a.enabled, false) }
             side.addView(sw)
-            side.addView(Wave(this, BuzzService.pattern(this), if (a.enabled) Pal.accent else alpha(Pal.muted, 0.5f)),
+            side.addView(Wave(this, Patterns.of(this, a), if (a.enabled) Pal.accent else alpha(Pal.muted, 0.5f)),
                 lin(dpi(78), dpi(26)).apply { topMargin = dpi(14) })
             row.addView(side)
             val toggle = {
@@ -338,6 +350,30 @@ class MainActivity : Activity() {
         }
     }
 
+    /** a short taste of a pattern (twice through, no repeat) */
+    private fun feel(p: LongArray) {
+        val v = if (android.os.Build.VERSION.SDK_INT >= 31) getSystemService(android.os.VibratorManager::class.java).defaultVibrator else getSystemService(android.os.Vibrator::class.java)
+        try { v.vibrate(android.os.VibrationEffect.createWaveform(p + p.drop(1).toLongArray(), -1)) } catch (_: Exception) {}
+    }
+    /** BUZZ LOG (Buzz feature #5) */
+    private fun logSheet() {
+        val (dlg, box) = openSheet()
+        box.addView(label("Buzz log", 28f, Pal.ink, Fonts.light))
+        box.addView(label("When each buzz went off, and what you did.", 14f, Pal.muted, Fonts.light), lin(WRAP, WRAP).apply { bottomMargin = dpi(12) })
+        val a = BuzzLog.all(this)
+        if (a.length() == 0) box.addView(label("Nothing yet. Your phone has been very still.", 15f, Pal.muted, Fonts.light), lin(WRAP, WRAP).apply { topMargin = dpi(10) })
+        val day = java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()); var last = ""
+        for (i in 0 until minOf(a.length(), 80)) {
+            val e = a.getJSONObject(i); val t = e.optLong("t")
+            val d = day.format(java.util.Date(t)); if (d != last) { last = d; box.addView(caps(d), lin(WRAP, WRAP).apply { topMargin = dpi(12) }) }
+            val what = when (e.optString("w")) { "buzzed" -> "Buzzed"; "stopped" -> "Stopped ✓"; "snoozed" -> "Snoozed"; else -> e.optString("w") }
+            box.addView(LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dpi(6), 0, dpi(6))
+                addView(label(DateFormat.getTimeFormat(this@MainActivity).format(java.util.Date(t)), 16f, Pal.ink, Fonts.light), lin(dpi(86), WRAP))
+                addView(label(e.optString("l").ifBlank { "Buzz" }, 15f, Pal.ink, Fonts.regular).apply { maxLines = 1 }, lin(0, WRAP, 1f))
+                addView(label(what, 13.5f, if (what.startsWith("Stopped")) Pal.accent else Pal.muted, Fonts.medium)) })
+        }
+        dlg.show()
+    }
     private fun toast(at: Long) = Toast.makeText(this, "Buzz set · in ${countdown(at)}", Toast.LENGTH_SHORT).show()
 
     // ---------------------------------------------------------------- new buzz sheet
@@ -418,8 +454,42 @@ class MainActivity : Activity() {
             background = shape(alpha(Pal.muted, 0.10f), dp(18f)); setPadding(dpi(16), dpi(14), dpi(16), dpi(14))
         }
         box.addView(name, lin(MATCH, WRAP).apply { topMargin = dpi(18) })
+        // REPEAT DAYS (Buzz feature #1)
+        var days = 0
+        box.addView(caps("Repeat"), lin(WRAP, WRAP).apply { topMargin = dpi(18) })
+        val dayRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        val dayLbl = label("Once", 13f, Pal.muted).apply { gravity = Gravity.CENTER }
+        val dayViews = ArrayList<TextView>()
+        fun paintDays() { dayViews.forEachIndexed { i, v -> val on = days and (1 shl i) != 0
+            v.setTextColor(if (on) Pal.onAccent else Pal.ink); v.background = if (on) shape(Pal.accent, dp(20f)) else shape(0, dp(20f), dpi(1), Pal.line) }
+            dayLbl.text = Days.text(days); dayLbl.visibility = if (days == 0 || days in listOf(31, 96, 127)) View.GONE else View.VISIBLE }   // presets already say it
+        Days.short.forEachIndexed { i, d -> dayRow.addView(label(d, 14f, Pal.ink, Fonts.medium).apply { gravity = Gravity.CENTER; contentDescription = listOf("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday")[i]
+            setOnClickListener { days = days xor (1 shl i); paintDays(); haptic(this) } }.also { dayViews += it }, lin(dpi(38), dpi(38)).apply { leftMargin = dpi(3); rightMargin = dpi(3) }) }
+        box.addView(dayRow, lin(MATCH, WRAP).apply { topMargin = dpi(8) })
+        val presets = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        for ((t, v) in listOf("Once" to 0, "Mon–Fri" to 31, "Weekends" to 96, "Every day" to 127))
+            presets.addView(label(t, 12.5f, Pal.muted, Fonts.medium).apply { setPadding(dpi(10), dpi(6), dpi(10), dpi(6)); setOnClickListener { days = v; paintDays() } })
+        box.addView(presets); box.addView(dayLbl); paintDays()
+        // PATTERN (Buzz feature #2): tap to feel it
+        var pat = "steady"
+        box.addView(caps("Pattern"), lin(WRAP, WRAP).apply { topMargin = dpi(16) })
+        val patRow = LinearLayout(this)
+        val patViews = HashMap<String, TextView>()
+        fun paintPat() { patViews.forEach { (k, v) -> val on = k == pat
+            v.setTextColor(if (on) Pal.onAccent else Pal.ink); v.background = if (on) shape(Pal.accent, dp(18f)) else shape(0, dp(18f), dpi(1), Pal.line) } }
+        Patterns.all.forEach { (k, nv) -> patRow.addView(label(nv.first, 14f, Pal.ink, Fonts.medium).apply { setPadding(dpi(14), dpi(8), dpi(14), dpi(8))
+            setOnClickListener { pat = k; paintPat(); feel(if (k == "steady") BuzzService.pattern(this@MainActivity) else nv.second) } }.also { patViews[k] = it }, lin(WRAP, WRAP).apply { rightMargin = dpi(8) }) }
+        box.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(patRow) }, lin(MATCH, WRAP).apply { topMargin = dpi(8) }); paintPat()
+        // GENTLE START (#3) and FIRM STOP (#4)
+        var gentle = false; var firm = false
+        fun opt(t: String, sub: String, set: (Boolean) -> Unit) = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dpi(10), 0, dpi(4))
+            val tx = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; addView(label(t, 15.5f, Pal.ink, Fonts.medium)); addView(label(sub, 12.5f, Pal.muted, Fonts.light)) }
+            addView(tx, lin(0, WRAP, 1f)); val sw = SoftSwitch(this@MainActivity); addView(sw)
+            setOnClickListener { sw.set(!sw.on, true); set(sw.on); haptic(this) } }
+        box.addView(opt("Gentle start", "Starts soft, full strength after 30 s") { gentle = it }, lin(MATCH, WRAP).apply { topMargin = dpi(8) })
+        box.addView(opt("Firm stop", "Hold Stop 2 s · 3 snoozes max. For heavy sleepers") { firm = it })
         box.addView(pill("Set buzz", true) {
-            val a = AlarmStore.add(this, h, m, name.text.toString().trim())
+            val a = AlarmStore.add(this, h, m, name.text.toString().trim(), days, pat, gentle, firm)
             if (a.label.isNotBlank()) Tour.used(this, "label")
             val at = Scheduler.schedule(this, a)
             toast(at); dlg.dismiss(); refresh()

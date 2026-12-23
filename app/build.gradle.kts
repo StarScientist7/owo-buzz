@@ -11,15 +11,15 @@ val keyProps = Properties().apply {
 }
 android {
     namespace = "com.owo.buzz"
-    compileSdk = 34
+    compileSdk = 36
     defaultConfig {
         // Play build: ./gradlew bundleRelease -Pplay=true (no self-updater, no install permission)
         buildConfigField("boolean", "PLAY", (project.findProperty("play") == "true").toString())
         applicationId = "com.owo.buzz"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 18
-        versionName = "2.3.2"
+        targetSdk = 36
+        versionCode = 19
+        versionName = "2.4.0"
     }
     signingConfigs {
         if (keyProps.containsKey("storeFile")) create("release") {

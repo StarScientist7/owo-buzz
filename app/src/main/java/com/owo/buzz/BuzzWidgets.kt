@@ -12,7 +12,7 @@ private fun Canvas.night(w: Float, h: Float) = card(w, h, Pal.card, 24f, Pal.lin
 /** the sky just before dawn (indigo, lavender, soft rose) rising from the bottom into the space below [end] */
 private fun Canvas.dawn(w: Float, h: Float, end: Float) = glow(w, h, h - 2f, end + 8f, (if (Perk.on) intArrayOf(0xFFB8860B.toInt(), 0xFFFFE08A.toInt(), 0xFFB8860B.toInt()) else intArrayOf(0xFF4F5BD5.toInt(), Pal.accent, 0xFFE59BBE.toInt())), 24f, 0x70)
 private fun clock(c: Context, at: Long) = android.text.format.DateFormat.getTimeFormat(c).format(Date(at))
-private fun upcoming(c: Context) = AlarmStore.all(c).filter { it.enabled }.map { it to Scheduler.nextTrigger(it.hour, it.minute) }.sortedBy { it.second }
+private fun upcoming(c: Context) = AlarmStore.all(c).filter { it.enabled }.map { it to Scheduler.next(it) }.sortedBy { it.second }
 
 /** the next buzz: time, label, and how long until it.
  *  More than an hour away: "in about 8 h" (true enough between redraws). In the last hour it redraws itself every minute. */
@@ -73,7 +73,7 @@ class TonightWidget : OwoWidget() {
 class NapWidget : OwoWidget() {
     companion object { const val NAP = "Nap"; const val MINUTES = 20; const val ACT = "com.owo.buzz.NAP" }
     private fun nap(c: Context) = AlarmStore.all(c).find { it.label == NAP }
-    private fun napAt(c: Context): Long? = nap(c)?.takeIf { it.enabled }?.let { Scheduler.nextTrigger(it.hour, it.minute) }
+    private fun napAt(c: Context): Long? = nap(c)?.takeIf { it.enabled }?.let { Scheduler.next(it) }
         ?.takeIf { it - System.currentTimeMillis() <= (MINUTES + 2) * 60_000L }
     override fun tap(c: Context) = Widgets.broadcast(c, NapWidget::class.java, ACT)
     override fun onReceive(c: Context, i: Intent) {

@@ -22,8 +22,8 @@ class GuardService : Service() {
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
-        val next = AlarmStore.all(this).filter { it.enabled }.minByOrNull { Scheduler.nextTrigger(it.hour, it.minute) }
-        val n = note(next?.let { Scheduler.nextTrigger(it.hour, it.minute) })
+        val next = AlarmStore.all(this).filter { it.enabled }.minByOrNull { Scheduler.next(it) }
+        val n = note(next?.let { Scheduler.next(it) })
         if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
         else startForeground(ID, n)
         if (next == null) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }

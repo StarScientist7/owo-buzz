@@ -15,6 +15,16 @@ object Scheduler {
     const val SNOOZE_MIN = 5
     private const val SNOOZE_BASE = 100000
 
+    /** next time this buzz goes off, minding its repeat days */
+    fun next(a: Alarm): Long {
+        if (a.days == 0) return nextTrigger(a.hour, a.minute)
+        val c = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, a.hour); set(Calendar.MINUTE, a.minute); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+        for (i in 0..7) {
+            if (c.timeInMillis > System.currentTimeMillis() && a.days and Days.bit(c.get(Calendar.DAY_OF_WEEK)) != 0) return c.timeInMillis
+            c.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return nextTrigger(a.hour, a.minute)
+    }
     fun nextTrigger(h: Int, m: Int): Long {
         val c = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m)
@@ -47,7 +57,7 @@ object Scheduler {
 
     /** Schedules the alarm and returns the trigger time. */
     fun schedule(c: Context, a: Alarm): Long {
-        val at = nextTrigger(a.hour, a.minute)
+        val at = next(a)
         setAt(c, at) { t -> firePi(c, a.id, a.id, a.label, false, t) }
         Clock.remember(c)
         return at

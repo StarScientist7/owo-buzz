@@ -7,9 +7,13 @@ import android.content.pm.ApplicationInfo
 object WhatsNew {
     /** the release these notes belong to: update both with every release.
      *  STAR's rule: at most 5 items and at most 2 jokes (share line + one more); the rest short and plain. */
-    const val FOR = "2.3.2"
+    const val FOR = "2.4.0"
     val ITEMS = listOf(
-        "Share it the OWO way" to "Sending the app to a friend? OWO DROP does it with zero data.")
+        "Repeat days" to "Mon–Fri, weekends or any days you pick.",
+        "Pick a pattern" to "Steady, Gentle, Urgent, SOS or Double tap. Tap one to feel it.",
+        "Gentle start" to "Starts soft and grows to full strength in 30 seconds.",
+        "Firm stop" to "Hold Stop for 2 seconds, 3 snoozes max. For heavy sleepers who \"definitely\" woke up.",
+        "Buzz log" to "See when each buzz went off and what you did about it.")
 
     private fun p(c: Context) = c.getSharedPreferences("whatsnew", Context.MODE_PRIVATE)
     private fun ver(c: Context) = (c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "").removeSuffix("-test")
