@@ -7,13 +7,11 @@ import android.content.pm.ApplicationInfo
 object WhatsNew {
     /** the release these notes belong to: update both with every release.
      *  STAR's rule: at most 5 items and at most 2 jokes (share line + one more); the rest short and plain. */
-    const val FOR = "2.4.0"
+    const val FOR = "2.4.1"
     val ITEMS = listOf(
-        "Repeat days" to "Mon–Fri, weekends or any days you pick.",
-        "Pick a pattern" to "Steady, Gentle, Urgent, SOS or Double tap. Tap one to feel it.",
-        "Gentle start" to "Starts soft and grows to full strength in 30 seconds.",
-        "Firm stop" to "Hold Stop for 2 seconds, 3 snoozes max. For heavy sleepers who \"definitely\" woke up.",
-        "Buzz log" to "See when each buzz went off and what you did about it.")
+        "A buzz stays until you answer it" to "On Android 16, a swipe could hide it. Now it's Stop or Snooze. Nice try, sleepyhead.",
+        "Fixed on Android 8" to "The app crashed there once you saved a buzz. Not any more.",
+        "Back goes back" to "On Android 16, Back during the tour threw you out of the app. Now it just closes the tour.")
 
     private fun p(c: Context) = c.getSharedPreferences("whatsnew", Context.MODE_PRIVATE)
     private fun ver(c: Context) = (c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "").removeSuffix("-test")

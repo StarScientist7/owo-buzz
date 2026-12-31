@@ -83,7 +83,7 @@ const val WRAP = -2
 fun Context.card(v: View, pad: Int = 18) = v.apply {
     background = shape(Pal.card, dp(26f), if (Pal.dark) dpi(1) else 0, Pal.line)
     elevation = if (Pal.dark) 0f else dp(2f)
-    outlineSpotShadowColor = alpha(Pal.accent, 0.35f)
+    if (android.os.Build.VERSION.SDK_INT >= 28) outlineSpotShadowColor = alpha(Pal.accent, 0.35f)     // Android 8 has no coloured shadows
     setPadding(dpi(pad), dpi(pad), dpi(pad), dpi(pad))
 }
 

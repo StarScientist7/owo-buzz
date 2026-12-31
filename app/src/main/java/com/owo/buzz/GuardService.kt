@@ -24,8 +24,10 @@ class GuardService : Service() {
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
         val next = AlarmStore.all(this).filter { it.enabled }.minByOrNull { Scheduler.next(it) }
         val n = note(next?.let { Scheduler.next(it) })
-        if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
-        else startForeground(ID, n)
+        try {
+            if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
+            else startForeground(ID, n)
+        } catch (_: IllegalStateException) { stopSelf(); return START_NOT_STICKY }   // Android 12+ restarted us in the background and won't allow it: the alarms are set without us
         if (next == null) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
         return START_STICKY
     }
